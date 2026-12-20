@@ -1,0 +1,38 @@
+name: Build ESP32-S3 BIN
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Pobierz kod
+        uses: actions/checkout@v4
+
+      - name: Zainstaluj Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Zainstaluj ESP32 i biblioteki
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli lib install "GFX Library for Arduino"
+
+      - name: Kompiluj do pliku BIN
+        run: |
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32s3:FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi,CDCOnBoot=cdc \
+            --output-dir build \
+            volvo_dpf
+
+      - name: Udostepnij plik BIN do pobrania
+        uses: actions/upload-artifact@v4
+        with:
+          name: volvo-dpf-firmware
+          path: build/*.ino.bin
